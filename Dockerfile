@@ -32,3 +32,7 @@ COPY tests/hosted_browser.cjs /test/
 CMD ["node", "/test/hosted_browser.cjs"]
 
 FROM hosted AS app
+ARG IMAGE_SOURCE
+ARG IMAGE_REVISION
+LABEL org.opencontainers.image.source="$IMAGE_SOURCE" \
+      org.opencontainers.image.revision="$IMAGE_REVISION"

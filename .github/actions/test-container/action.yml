@@ -1,0 +1,59 @@
+name: Test the hosted container
+description: Build the hosted image and exercise it with PostgreSQL and browsers.
+
+outputs:
+  image-id:
+    description: Local image ID of the app that passed the container tests.
+    value: ${{ steps.tested.outputs.image-id }}
+
+runs:
+  using: composite
+  steps:
+    - name: Build and start the Linux amd64 app
+      shell: bash
+      env:
+        DOCKER_DEFAULT_PLATFORM: linux/amd64
+      run: |
+        docker compose --profile test config --quiet
+        docker compose build --pull \
+          --build-arg "IMAGE_SOURCE=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+          --build-arg "IMAGE_REVISION=$GITHUB_SHA" app
+        docker compose up --no-build --wait --wait-timeout 150 app
+
+    - name: Run PostgreSQL integration tests
+      shell: bash
+      run: docker compose --profile test run --build --rm --no-deps database-tests
+
+    - name: Run desktop and mobile browser tests
+      shell: bash
+      run: docker compose --profile test run --build --rm --no-deps browser-tests
+
+    - name: Record the tested image
+      id: tested
+      shell: bash
+      run: |
+        container=$(docker compose ps --quiet app)
+        image_id=$(docker inspect --type container --format '{{.Image}}' "$container")
+        if [[ ! "$image_id" =~ ^sha256:[a-f0-9]{64}$ ]]; then
+          echo '::error::Could not identify the tested app image.'
+          exit 1
+        fi
+
+        platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image_id")
+        revision=$(docker image inspect \
+          --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image_id")
+        if [[ "$platform" != linux/amd64 || "$revision" != "$GITHUB_SHA" ]]; then
+          echo '::error::The tested image must be Linux amd64 and match the checked-out commit.'
+          exit 1
+        fi
+        printf 'image-id=%s\n' "$image_id" >> "$GITHUB_OUTPUT"
+
+    - name: Show service logs on failure
+      if: ${{ failure() }}
+      shell: bash
+      run: docker compose logs --no-color app postgres
+
+    - name: Stop the disposable test stack
+      if: ${{ always() }}
+      shell: bash
+      run: docker compose --profile test down --volumes --remove-orphans

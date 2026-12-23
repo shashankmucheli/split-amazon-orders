@@ -105,7 +105,8 @@ async function run() {
     const oldTab = await outsider.request.get(`${base}/api/hosted/batches`, {headers: {"X-Workspace-Session": first.session}});
     assert.equal(oldTab.status(), 401);
 
-    await page.getByRole("button", {name: "Review & export"}).click();
+    const batchViews = page.getByRole("navigation", {name: "Batch views"});
+    await batchViews.getByRole("button", {name: "Review & export", exact: true}).click();
     await page.locator("#report-scope").selectOption("whole");
     const link = page.locator("#export-items");
     await page.waitForFunction(() => document.getElementById("export-items").dataset.browserExport);
