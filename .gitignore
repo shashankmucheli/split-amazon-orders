@@ -1,0 +1,14 @@
+.venv/
+.amazon-venv/
+__pycache__/
+*.py[cod]
+.local/
+*.sqlite3
+*.sqlite3-*
+cookies.json
+.env
+.env.*
+!.env.example
+/amazon_order_history*.csv
+/.agents/
+/.claude/

@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!amazon_splitter/
+!amazon_splitter/*.py
+!amazon_splitter/static/
+!amazon_splitter/static/*.html
+!amazon_splitter/static/*.css
+!amazon_splitter/static/*.js
+!tests/
+!tests/test_browser_workspace.py
+!tests/test_hosted_http.py
+!tests/test_hosted_reports.py
+!tests/test_hosted_store.py
+!tests/hosted_browser.cjs

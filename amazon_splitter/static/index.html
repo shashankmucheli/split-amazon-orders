@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Amazon order splitter</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="app-header">
+    <div class="header-inner">
+      <h1>Amazon order splitter</h1>
+    </div>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+    <section id="saved-batches" class="saved-batches" aria-labelledby="saved-batches-heading">
+      <div class="batch-controls">
+        <h2 id="saved-batches-heading" tabindex="-1">Saved batches</h2>
+        <div class="button-row">
+          <button id="home-amazon-login" type="button" aria-describedby="home-amazon-status" disabled>Sign in to Amazon</button>
+          <button id="new-batch" type="button" class="button-primary">New batch</button>
+        </div>
+      </div>
+      <p id="home-amazon-status" class="home-amazon-status" role="status"></p>
+      <p id="saved-batches-empty" class="saved-batches-empty">Loading saved batches…</p>
+      <ul id="saved-batch-list" class="saved-batch-list" aria-labelledby="saved-batches-heading"></ul>
+    </section>
+    <input id="csv-file" type="file" accept=".csv,text/csv,text/plain" hidden>
+    <section id="batch-setup" class="batch-shell" aria-labelledby="batch-heading" hidden>
+      <button id="open-batch" type="button" class="link-button batch-back">Back to saved batches</button>
+      <div class="batch-controls">
+        <div class="batch-title">
+          <h2 id="batch-heading" tabindex="-1">Order batch</h2>
+          <p id="batch-date-summary" class="batch-date-range"></p>
+          <p id="file-label">Choose a CSV export or a date range in Amazon order history.</p>
+        </div>
+        <details id="batch-actions" class="batch-menu" data-batch-actions>
+          <summary>Batch actions</summary>
+          <div class="batch-menu-options">
+            <button id="rename-batch" type="button">Rename</button>
+            <button id="clear-assignments" type="button" aria-describedby="clear-assignments-explanation" disabled>Clear assignments</button>
+            <small id="clear-assignments-explanation" hidden>Reopen as draft to clear assignments.</small>
+          </div>
+        </details>
+      </div>
+      <div id="batch-details">
+        <div class="batch-date-tools">
+          <details class="date-disclosure">
+            <summary>Change selected dates</summary>
+            <form id="dates-form" class="date-form">
+              <label>From <input name="start_date" type="date" required></label>
+              <label>Through <input name="end_date" type="date" required></label>
+              <button type="submit">Apply dates</button>
+            </form>
+          </details>
+          <div id="trim-control" class="batch-date-action" hidden>
+            <button id="trim-batch" type="button" aria-describedby="trim-explanation">Trim to selected dates</button>
+            <small id="trim-explanation" hidden>Reopen as draft to trim.</small>
+          </div>
+          <details id="batch-connection" class="connection" hidden>
+            <summary class="connection-summary">
+              <span id="connection-dot" class="status-dot" aria-hidden="true"></span>
+              <strong id="amazon-label">Amazon</strong>
+              <small id="amazon-connection-summary" role="status" aria-live="polite">Sign in to fetch details</small>
+            </summary>
+            <div class="connection-content">
+              <div class="connection-info">
+                <p id="amazon-status">Sign in to retrieve order, payment, and refund details.</p>
+                <progress id="amazon-progress" aria-label="Amazon fetch progress" hidden></progress>
+              </div>
+              <div class="button-row">
+                <button id="amazon-login" type="button" disabled>Sign in to Amazon</button>
+                <button id="amazon-fetch" type="button" disabled>Fetch missing details</button>
+                <button id="amazon-refresh" type="button" disabled>Refresh details</button>
+                <button id="amazon-stop" type="button" hidden>Stop fetch</button>
+              </div>
+            </div>
+          </details>
+        </div>
+        <details id="import-errors" class="import-errors" hidden>
+          <summary id="import-error-count"></summary>
+          <ul id="import-error-list"></ul>
+        </details>
+      </div>
+    </section>
+    <div id="workspace" hidden>
+      <div class="workspace-toolbar">
+        <nav class="segmented workspace-views" aria-label="Batch views">
+          <button type="button" data-workspace-view="assign" aria-controls="workspace-view-assign" aria-pressed="true">Assign</button>
+          <button type="button" data-workspace-view="review" aria-controls="workspace-view-review" aria-pressed="false">Review &amp; export</button>
+        </nav>
+        <div class="button-row">
+          <button id="find-duplicates" type="button" aria-describedby="duplicate-status">Find duplicates</button>
+          <button id="reopen-draft" type="button" hidden>Reopen as draft</button>
+          <button id="people-button" type="button">People &amp; groups</button>
+        </div>
+      </div>
+      <p id="duplicate-status" class="duplicate-status" role="status"></p>
+      <section id="report-summary" class="summary" aria-label="Report totals" hidden>
+        <div class="panel summary-card"><span id="item-count-label">Visible items</span><strong id="item-count">0</strong><small id="order-count"></small></div>
+        <div class="panel summary-card"><span id="basis-label">Assigned net</span><strong id="net-total">—</strong><small id="unassigned-count"></small></div>
+        <div class="panel summary-card"><span>Planned returns</span><strong id="planned-return-total">—</strong><small id="planned-return-details"></small></div>
+        <div class="panel summary-card"><span>Needs review</span><strong id="review-count">0</strong><small id="cutoff-label"></small></div>
+      </section>
+      <div class="workspace-grid">
+        <section id="workspace-view-assign" class="panel records" aria-labelledby="items-heading">
+          <div class="records-header">
+            <div><h2 id="items-heading" tabindex="-1">Items</h2><p id="records-description" role="status"></p></div>
+            <div class="ledger-tools">
+              <a id="assigned-shortcut" href="#already-assigned" hidden>Already assigned</a>
+              <button id="undo-button" type="button" class="link-button" hidden>Undo</button>
+              <details class="ledger-totals">
+                <summary>Person totals</summary>
+                <div class="ledger-totals-content">
+                  <p id="assign-totals-scope" class="muted"></p>
+                  <div id="assign-person-totals"></div>
+                </div>
+              </details>
+              <div class="segmented" aria-label="Group items">
+                <button type="button" data-view="category" aria-pressed="true">Category</button>
+                <button type="button" data-view="order" aria-pressed="false">Order</button>
+              </div>
+            </div>
+          </div>
+          <div class="browse-controls">
+            <label class="search-field"><span class="visually-hidden">Find an item or order</span>
+              <input id="item-search" type="search" placeholder="Find an item or order">
+            </label>
+            <label class="checkline unassigned-filter"><input id="unassigned-filter" type="checkbox"> Unassigned only</label>
+            <details class="filter-disclosure">
+              <summary><span>Filters</span><small id="filters-summary"></small></summary>
+              <div class="filters">
+                <label>Card <select id="card-filter"><option value="all">All cards</option><option value="unknown">Unknown card</option></select></label>
+                <label>Returns <select id="return-filter">
+                  <option value="all">Include all returns</option>
+                  <option value="no-full">Hide full credits</option>
+                  <option value="unaffected">Exclude affected items</option>
+                  <option value="full">Full credits only</option>
+                  <option value="partial">Partial credits only</option>
+                </select></label>
+                <label>Amounts <select id="basis-filter"><option value="net">After credits</option><option value="gross">Before credits</option></select></label>
+                <label>Amazon sync <select id="sync-filter">
+                  <option value="all">Any sync status</option>
+                  <option value="synced">Synced</option>
+                  <option value="pending">Needs sync</option>
+                </select></label>
+              </div>
+            </details>
+          </div>
+          <div id="selection-bar" class="selection-bar" hidden>
+            <span id="selected-count" role="status"></span>
+            <button id="bulk-button" type="button" disabled>Assign selected</button>
+            <button id="clear-selection" type="button" class="link-button">Clear selection</button>
+          </div>
+          <div id="groups" class="groups"></div>
+        </section>
+        <section id="workspace-view-review" class="review-workspace" aria-label="Review and export" hidden>
+          <section class="panel side-panel report-panel" aria-labelledby="exports-heading">
+            <div class="side-heading"><h2 id="exports-heading">Report scope</h2><span id="report-status" class="chip"></span></div>
+            <label class="field report-scope">Include in report
+              <select id="report-scope" aria-describedby="report-details">
+                <option value="">Choose a scope</option>
+                <option value="whole">Whole selected date range</option>
+                <option value="filtered">Current card and return filters</option>
+              </select>
+            </label>
+            <dl class="report-scope-values">
+              <div><dt>Dates</dt><dd id="report-date-range">—</dd></div>
+              <div><dt>Card</dt><dd id="report-card-scope">—</dd></div>
+              <div><dt>Returns</dt><dd id="report-return-scope">—</dd></div>
+              <div><dt>Amounts</dt><dd id="report-amount-basis">—</dd></div>
+            </dl>
+            <p id="report-details" class="report-details" role="status">Choose the scope for both CSVs.</p>
+            <p id="report-note" class="muted"></p>
+            <div class="export-actions">
+              <a id="export-items" class="button" aria-disabled="true">Itemized CSV</a>
+              <a id="export-totals" class="button" aria-disabled="true">Person totals CSV</a>
+              <button id="finalize-button" type="button" disabled>Finalize batch</button>
+            </div>
+          </section>
+          <section class="panel side-panel review-panel" aria-labelledby="review-heading">
+            <div class="side-heading"><h2 id="review-heading">Needs review</h2></div>
+            <dl class="review-metrics" aria-live="polite">
+              <div><dt>Unassigned items</dt><dd id="review-unassigned-count">—</dd></div>
+              <div><dt>Other review entries</dt><dd id="review-amount-count">—</dd></div>
+            </dl>
+            <button id="review-continue-assignment" class="link-button" type="button" hidden>Continue assigning items</button>
+            <div id="review-list"></div>
+            <div id="review-overlaps" hidden></div>
+          </section>
+          <section class="panel side-panel category-spend-panel" aria-labelledby="category-spend-heading">
+            <header class="category-spend-header">
+              <div>
+                <h2 id="category-spend-heading">Spend by category</h2>
+                <p id="category-spend-basis"></p>
+              </div>
+              <label class="field category-spend-filter">Chart person
+                <select id="category-spend-person" aria-describedby="category-spend-help"><option value="">All people</option></select>
+              </label>
+            </header>
+            <p id="category-spend-help" class="muted">Open a category to see its items. Both CSVs include all people in the report scope.</p>
+            <p id="category-spend-status" class="empty-mini" role="status"></p>
+            <table id="category-spend-table" class="category-spend-table" aria-label="Category spending in US dollars" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="category-spend-scale" aria-hidden="true"><span id="category-spend-min"></span><span id="category-spend-max"></span></th>
+                  <th scope="col">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="category-spend-rows"></tbody>
+            </table>
+          </section>
+        </section>
+        <aside id="report-person-panel" class="side" aria-label="Person totals" hidden>
+          <section class="panel side-panel" aria-labelledby="people-heading">
+            <div class="side-heading"><h2 id="people-heading">Person totals</h2></div>
+            <div id="person-totals"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <dialog id="item-inspector" aria-labelledby="inspector-title">
+    <header class="inspector-header">
+      <h2 id="inspector-title">Item details</h2>
+      <button id="inspector-close" type="button" class="close-button" aria-label="Close details">×</button>
+    </header>
+    <div id="inspector-body" class="inspector-body"></div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="dialog-title">
+    <form id="editor-form">
+      <header class="dialog-header">
+        <div><h2 id="dialog-title"></h2><p id="dialog-description"></p></div>
+        <button id="dialog-close" class="close-button" type="button" aria-label="Close">×</button>
+      </header>
+      <div id="dialog-body" class="dialog-body"></div>
+      <footer class="dialog-footer">
+        <p id="dialog-error" class="form-error" role="alert" hidden></p>
+        <button id="dialog-cancel" type="button">Cancel</button>
+        <button id="dialog-save" type="submit" class="button-primary">Save</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+
+if [ -x .amazon-venv/bin/python ]; then
+    exec .amazon-venv/bin/python -m amazon_splitter --open "$@"
+fi
+
+exec uv run --no-cache --locked --offline --no-python-downloads python -m amazon_splitter --open "$@"
