@@ -131,7 +131,7 @@ jobs:
             echo '::error::Could not resolve the published image digest from GHCR.'
             exit 1
           fi
-          printf 'Production image `%s@%s` (Linux amd64)\n' "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf "Production image \`%s@%s\` (Linux amd64)\n" "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
 
           # A rerun of an older commit may publish its SHA without replacing latest.
           main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
