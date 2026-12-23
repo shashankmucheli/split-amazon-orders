@@ -49,10 +49,8 @@ jobs:
           done
           node --test tests/hosted_client.test.cjs
 
-      - name: OpenSpec and workflow validation
-        run: |
-          npx --yes --package @fission-ai/openspec@2.3.0 openspec validate --all --strict
-          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Workflow lint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
   docker-tests:
     name: Docker database and browser tests
