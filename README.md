@@ -4,7 +4,7 @@ Use this app on your Mac to assign Amazon purchases to people and download the r
 
 ## Hosted workspace with Docker
 
-The hosted workspace runs imports, splits, reconciliation, and CSV exports in the browser. Sign in to reopen your saved batches on another device. PostgreSQL stores normalized records and assignments. Amazon shopping sessions, source files, and the local SQLite database stay outside the hosted deployment.
+The hosted workspace requires **Sign in with Amazon** to open your private batches on any device. Import an order CSV or Amazon order export. The browser handles splits, reconciliation, and downloads. PostgreSQL stores normalized records and assignments. Amazon shopping sessions, source files, and the local SQLite database stay outside the hosted deployment.
 
 Start Docker Desktop and run the local stack:
 
@@ -38,6 +38,14 @@ Build the `app` target and deploy it behind HTTPS with a separate PostgreSQL ser
 Use the deployment's runtime secret mechanism. The app accepts file-backed configuration through the corresponding `_FILE` settings. Start a production deployment with `HOSTED_TEST_MODE` disabled. Configure encrypted PostgreSQL storage and daily encrypted backups with 14-day retention. Use a TLS-verified database connection for a remote database. The app initializes and checks its schema at startup.
 
 Before launch, restore a backup into an isolated database. With that isolated database as `DATABASE_URL` and the current deletion marker storage mounted, run `python -m amazon_splitter.hosted --recover-only` in the app image. It reapplies confirmed deletions made after the restore point and clears restored app sessions. Check saved batches under two synthetic accounts before pointing the running app at a restored database.
+
+### GitHub Actions and private images
+
+Pull requests to `main` run **Lint and unit tests** and **Docker database and browser tests**. Configure a GitHub branch rule for `main` that requires both checks before merging.
+
+After a merge to `main`, GitHub Actions runs the checks on the resulting commit. It builds a Linux `amd64` image, runs the PostgreSQL and browser tests against it, then publishes that same image to `ghcr.io/shashankmucheli/split-amazon-orders`. GitHub Actions records the immutable `ghcr.io/shashankmucheli/split-amazon-orders@sha256:…` reference in the run summary. Pin production deployments to that digest. The workflow also publishes a `sha-<full-commit-sha>` tag and updates `latest` for the current `main` commit.
+
+The publish job uses the repository's GitHub Actions token. New GHCR packages start private. Keep the package visibility set to **Private** in GitHub. If the package already exists, grant this repository write access under **Manage Actions access**. The production host needs its own package read access to pull the image.
 
 ## Start on this Mac
 
@@ -75,7 +83,9 @@ Use **Find duplicates** on an open batch to check its selected dates against sav
 
 The selected dates appear below the batch name. **Trim to selected dates** appears when there are rows outside that range. It previews what will be removed from the draft batch. Adjusting the dates alone keeps those rows available. To change a finalized assignment or date range, use **Reopen as draft**.
 
-## Optional Amazon connection
+## Direct Amazon order sync on your Mac
+
+This connector adds signed-in order fetching to the Mac app. The Mac CSV workflow works independently. The hosted workspace uses Login with Amazon for identity and imports order files through the browser.
 
 Install this once from your Terminal with access to PyPI:
 
